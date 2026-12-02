@@ -1,5 +1,7 @@
 # opencode-cli-bridge
 
+[![npm version](https://img.shields.io/npm/v/opencode-cli-bridge)](https://www.npmjs.com/package/opencode-cli-bridge)
+
 An [OpenCode](https://opencode.ai) plugin that exposes your local AI coding CLIs — **Codex CLI**, **Claude Code**, and **Antigravity CLI (`agy`)** — as OpenCode model providers using each CLI's own login, tools, and sandbox.
 
 ## Providers
@@ -25,12 +27,19 @@ An [OpenCode](https://opencode.ai) plugin that exposes your local AI coding CLIs
 
 ## Installation
 
-Add the plugin directory (or published package) to `~/.config/opencode/opencode.json`:
+Install directly from npm via OpenCode:
+
+```sh
+opencode plugin add opencode-cli-bridge
+opencode service restart
+```
+
+Or add it manually to `~/.config/opencode/opencode.json` (use a local path for development):
 
 ```json
 {
   "plugins": [
-    "/path/to/opencode-cli-bridge"
+    "opencode-cli-bridge"
   ]
 }
 ```
@@ -66,6 +75,16 @@ All environment variables are optional:
 npm test
 # or with devbox:
 devbox run -- node --test test/*.test.js
+```
+
+## Releasing
+
+Releases publish automatically to npm via GitHub Actions OIDC Trusted Publishing ([`.github/workflows/publish.yml`](.github/workflows/publish.yml)) when a `v*` tag is pushed:
+
+```sh
+npm version patch --no-git-tag-version   # or minor / major
+git add package.json && git commit -m "0.1.2" && git tag -a v0.1.2 -m "v0.1.2"
+git push origin main --follow-tags
 ```
 
 ## License
