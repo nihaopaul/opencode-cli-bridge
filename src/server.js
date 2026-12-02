@@ -92,7 +92,7 @@ function toClaudeModel({ id, name, context, efforts }) {
 }
 
 export default {
-  id: "codex-cli",
+  id: "opencode-cli-bridge",
   async setup(ctx) {
     await ctx.provider.transform((editor) => {
       editor.add({
