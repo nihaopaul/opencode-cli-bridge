@@ -3,7 +3,7 @@ import assert from "node:assert/strict"
 import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { ClaudeLanguageModel } from "../claude.js"
+import { ClaudeLanguageModel } from "../src/claude.js"
 
 const TOOL = { type: "function", name: "bash", inputSchema: { type: "object" } }
 const user = (text) => ({ role: "user", content: [{ type: "text", text }] })

@@ -4,8 +4,8 @@ import { chmodSync, mkdtempSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { pathToFileURL } from "node:url"
-import plugin from "../server.js"
-import { CodexLanguageModel } from "../codex.js"
+import plugin from "../src/server.js"
+import { CodexLanguageModel } from "../src/codex.js"
 
 function fakeContext(directory) {
   const added = []
@@ -140,7 +140,7 @@ test("registers a Codex CLI provider with the listed models from codex's cache",
   assert.equal(info.id, "codex-cli")
   assert.equal(info.name, "Codex CLI")
   assert.equal(info.activation, "enabled")
-  assert.equal(info.package, "aisdk:" + pathToFileURL(path.resolve("codex.js")).href)
+  assert.equal(info.package, "aisdk:" + pathToFileURL(path.resolve("src/codex.js")).href)
 
   assert.deepEqual(
     models.map((m) => m.id),
@@ -169,7 +169,7 @@ test("binds codex models to the plugin location's directory", async () => {
   assert.ok(sdkHook)
   assert.deepEqual(sdkHook.options, { providerID: "codex-cli" })
 
-  const pkg = pathToFileURL(path.resolve("codex.js")).href
+  const pkg = pathToFileURL(path.resolve("src/codex.js")).href
   const evt = { package: pkg, options: {}, sdk: { languageModel: () => "from the generic loader" } }
   await sdkHook.callback(evt)
   const lm = evt.sdk.languageModel("gpt-6.1-sol")
@@ -187,7 +187,7 @@ test("codex approvals are asked through opencode's permission prompt for the ses
   const { ctx, hooks, asserted } = fakeContext("/work/project")
   await plugin.setup(ctx)
 
-  const evt = { package: pathToFileURL(path.resolve("codex.js")).href, options: {} }
+  const evt = { package: pathToFileURL(path.resolve("src/codex.js")).href, options: {} }
   await hooks.find((h) => h.name === "sdk").callback(evt)
   const { approve } = evt.sdk.languageModel("gpt-6.1-sol").config
   const request = { sessionID: "ses_1", action: "codex.command", resources: ["rm -rf build"], metadata: { cwd: "/w" } }

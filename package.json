@@ -3,7 +3,11 @@
   "version": "0.1.2",
   "description": "OpenCode plugin that bridges local Codex, Claude Code, and Antigravity CLIs as model providers",
   "type": "module",
-  "main": "./server.js",
+  "main": "./src/server.js",
+  "exports": {
+    ".": "./src/server.js",
+    "./server": "./src/server.js"
+  },
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -14,10 +18,7 @@
     "url": "https://github.com/nihaopaul/opencode-cli-bridge/issues"
   },
   "files": [
-    "server.js",
-    "codex.js",
-    "claude.js",
-    "agy.js",
+    "src/",
     "README.md",
     "LICENSE"
   ],

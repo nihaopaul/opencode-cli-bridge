@@ -4,7 +4,7 @@ import { chmodSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } fro
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
-import { CodexLanguageModel } from "../codex.js"
+import { CodexLanguageModel } from "../src/codex.js"
 
 const FAKE = fileURLToPath(new URL("./fake-app-server.js", import.meta.url))
 chmodSync(FAKE, 0o755)
