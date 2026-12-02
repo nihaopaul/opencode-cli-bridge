@@ -1,0 +1,73 @@
+# opencode-cli-bridge
+
+An [OpenCode](https://opencode.ai) plugin that exposes your local AI coding CLIs — **Codex CLI**, **Claude Code**, and **Antigravity CLI (`agy`)** — as OpenCode model providers using each CLI's own login, tools, and sandbox.
+
+## Providers
+
+| Provider ID | CLI | Model Discovery | Session Persistence |
+|---|---|---|---|
+| `codex-cli` | `codex app-server` | Reads `~/.codex/models_cache.json` on startup | Thread resumed per OpenCode session |
+| `claude-cli` | `claude -p` (`stream-json`) | Aliases (`opus`, `sonnet`, `haiku`, `[1m]`) + `~/.claude.json` `modelAccessCache` | Persistent per-session process (reused across turns; `--resume` fallback) |
+| `agy-cli` | `agy` (`stream-json`) | Runs `agy models` on startup | Conversation resumed per OpenCode session (`--conversation`) |
+
+### Features
+- **Auto-approve by default** across plan and build modes (each provider can opt back into prompting via env vars).
+- **Persistent per-session Claude processes** so background tasks/watchers survive across turns while the OpenCode UI unblocks immediately on each turn's `result`.
+- **Subagent visibility for Claude Code:** streams `Task`/`Agent` launches, `task_started` / `task_progress` / `task_notification` events, and buffers idle-time autonomous background output for the next turn.
+- **Accurate context-window reporting:** reports last-iteration token usage rather than cumulative multi-tool turn sums so OpenCode doesn't compact prematurely.
+- **macOS per-turn keep-awake:** spawns `caffeinate -i -w <pid>` during active turns so macOS idle sleep doesn't drop running agents/subagents (the display still dims/locks normally, and the lock releases as soon as the turn finishes).
+- **Zero credentials stored:** each CLI uses its own local login.
+
+## Prerequisites
+- OpenCode v2+
+- Node.js 22+ (or [Devbox](https://www.jetify.com/devbox) for tests)
+- One or more of `codex`, `claude`, or `agy` installed, authenticated, and on OpenCode's `PATH`
+
+## Installation
+
+Add the plugin directory (or published package) to `~/.config/opencode/opencode.json`:
+
+```json
+{
+  "plugins": [
+    "/path/to/opencode-cli-bridge"
+  ]
+}
+```
+
+Then restart the OpenCode server:
+
+```sh
+opencode service restart
+```
+
+> **Note:** Make sure the OpenCode server's `PATH` includes the binaries you want to use (`codex`, `claude`, `agy`). If you install them via `devbox global`, run `opencode service restart` from a shell with `devbox global shellenv` loaded.
+
+## Configuration
+
+All environment variables are optional:
+
+| Variable | Default | Description |
+|---|---|---|
+| `OPENCODE_CODEX_AUTO_APPROVE` | `1` | Set to `0` to route Codex approval requests through OpenCode's permission prompt |
+| `OPENCODE_CLAUDE_AUTO_APPROVE` | `1` | Set to `0` to route Claude Code tool permission prompts through OpenCode |
+| `OPENCODE_AGY_AUTO_APPROVE` | `1` | Set to `0` to omit `--dangerously-skip-permissions` on `agy` |
+| `OPENCODE_CLAUDE_IDLE_MS` | `1800000` (30m) | Idle timeout before closing an inactive persistent `claude` process (resumes via `--resume` next turn) |
+| `OPENCODE_KEEP_AWAKE` | `1` | Set to `0` to disable macOS `caffeinate -i -w` during active turns |
+| `CODEX_HOME` | `~/.codex` | Override Codex config/cache directory |
+| `CLAUDE_CONFIG_DIR` | `~` | Override directory containing `.claude.json` |
+| `AGY_PATH` | `agy` | Override path to the `agy` binary |
+
+> **Security note:** Auto-approve is enabled by default so unattended and multi-agent workflows don't stall on prompts. Set the `OPENCODE_*_AUTO_APPROVE=0` variables above if you want interactive approval prompts.
+
+## Development & Tests
+
+```sh
+npm test
+# or with devbox:
+devbox run -- node --test test/*.test.js
+```
+
+## License
+
+MIT
