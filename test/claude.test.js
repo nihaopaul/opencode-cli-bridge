@@ -322,6 +322,30 @@ lines.on("line", (line) => {
   assert.match(notes2[0], /Spot-checked claims in background\./)
 })
 
+test("starts a fresh claude process with the compacted summary when OpenCode compacts the session", async (t) => {
+  const { bin, runs } = fakeClaude()
+  const state = pool(t)
+  const model = new ClaudeLanguageModel("opus", { claudePath: bin, ...state })
+  // Normal 2-turn conversation on the same persistent process
+  await collect(await model.doStream(turn([user("original task")])))
+  await collect(
+    await model.doStream(turn([user("original task"), { role: "assistant", content: [{ type: "text", text: "done" }] }, user("follow up")])),
+  )
+  // OpenCode compacts: prompt now starts with the compaction summary instead of "original task"
+  await collect(
+    await model.doStream(
+      turn([{ role: "assistant", content: [{ type: "text", text: "## Objective\nCompacted summary" }] }, user("continue now")]),
+    ),
+  )
+
+  const [first, second, third] = runs()
+  assert.equal(first.pid, second.pid, "normal follow-up reuses the persistent process")
+  assert.notEqual(second.pid, third.pid, "compaction starts a fresh process")
+  assert.ok(!third.args.includes("--resume"), "compacted turn does not --resume the old full session")
+  assert.match(third.input, /Compacted summary/)
+  assert.match(third.input, /continue now/)
+})
+
 test("a missing claude binary is reported", async (t) => {
   const model = new ClaudeLanguageModel("sonnet", { claudePath: "/nonexistent/claude", ...pool(t) })
   const parts = await collect(await model.doStream(turn([user("Hi")])))

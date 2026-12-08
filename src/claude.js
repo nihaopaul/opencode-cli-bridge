@@ -5,7 +5,7 @@
 import { spawn } from "node:child_process"
 import { randomUUID } from "node:crypto"
 import { createInterface } from "node:readline"
-import { keepAwake, lastUserText, oneShot, systemText, withHistory } from "./codex.js"
+import { detectReset, keepAwake, lastUserText, oneShot, systemText, withHistory } from "./codex.js"
 
 export const CLAUDE_PROVIDER_ID = "claude-cli"
 const SESSION_HEADER = "x-opencode-session-id"
@@ -50,6 +50,14 @@ export class ClaudeLanguageModel {
     const session = options.headers?.[SESSION_HEADER]
     const persistent = primary && Boolean(session)
     const effort = options.providerOptions?.[CLAUDE_PROVIDER_ID]?.effort
+
+    // If OpenCode compacted or reverted this session, discard the old full CLI process/session and start fresh
+    // with the compacted summary in `withHistory(options.prompt)`.
+    if (primary && detectReset(sessions, session, options.prompt)) {
+      processes.get(session)?.close()
+      processes.delete(session)
+      sessions.delete(session)
+    }
 
     // Reuse the live persistent process for this session if model/effort/config still match.
     let proc = persistent ? processes.get(session) : undefined

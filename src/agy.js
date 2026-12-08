@@ -3,7 +3,7 @@
 // so nothing is held up waiting for a person.
 import { spawn } from "node:child_process"
 import { createInterface } from "node:readline"
-import { keepAwake, lastUserText, oneShot, withHistory } from "./codex.js"
+import { detectReset, keepAwake, lastUserText, oneShot, withHistory } from "./codex.js"
 
 export const AGY_PROVIDER_ID = "agy-cli"
 const SESSION_HEADER = "x-opencode-session-id"
@@ -34,6 +34,7 @@ export class AgyLanguageModel {
     const autoApprove = this.config.autoApprove ?? true
     const primary = options.toolChoice?.type !== "none" && (options.tools ?? []).length > 0
     const session = options.headers?.[SESSION_HEADER]
+    if (primary && detectReset(sessions, session, options.prompt)) sessions.delete(session)
     const resume = primary && session ? sessions.get(session) : undefined
     const effort = options.providerOptions?.[AGY_PROVIDER_ID]?.effort
     const text = resume ? lastUserText(options.prompt) : primary ? withHistory(options.prompt) : oneShot(options.prompt)

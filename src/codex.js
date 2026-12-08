@@ -30,6 +30,7 @@ export class CodexLanguageModel {
     // opencode offers tools on chat turns; titles and summaries come without them.
     const primary = options.toolChoice?.type !== "none" && (options.tools ?? []).length > 0
     const session = options.headers?.[SESSION_HEADER]
+    if (primary && detectReset(threads, session, options.prompt)) threads.delete(session)
     const thread = primary && session ? threads.get(session) : undefined
     const effort = options.providerOptions?.[PROVIDER_ID]?.effort
     const text = thread ? lastUserText(options.prompt) : primary ? withHistory(options.prompt) : oneShot(options.prompt)
@@ -294,6 +295,21 @@ export function systemText(prompt) {
 export function oneShot(prompt) {
   const system = systemText(prompt)
   return [system, transcript(prompt)].filter(Boolean).join("\n\n")
+}
+
+// Tracks each session's conversation length and opening message per session store so we detect when OpenCode
+// compacts or reverts a session (the prompt history shrinks or its first message is replaced by a summary).
+const historyByStore = new WeakMap()
+export function detectReset(store, session, prompt) {
+  if (!store || !session) return false
+  let histories = historyByStore.get(store)
+  if (!histories) historyByStore.set(store, (histories = new Map()))
+  const conversation = prompt.filter((message) => message.role === "user" || message.role === "assistant")
+  const next = { count: conversation.length, first: conversation.length ? textOf(conversation[0]) : "" }
+  const prev = histories.get(session)
+  histories.set(session, next)
+  if (!prev) return false
+  return next.count < prev.count || (prev.first !== "" && next.first !== prev.first)
 }
 
 // Prevents macOS idle sleep only while an agent turn is running (`-i` lets the display dim/lock;
