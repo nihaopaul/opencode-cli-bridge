@@ -6,6 +6,7 @@ import { spawn } from "node:child_process"
 import { randomUUID } from "node:crypto"
 import { createInterface } from "node:readline"
 import { detectReset, keepAwake, lastUserText, oneShot, systemText, withHistory } from "./codex.js"
+import { secondOpinionHint } from "./bootstrap.js"
 
 export const CLAUDE_PROVIDER_ID = "claude-cli"
 const SESSION_HEADER = "x-opencode-session-id"
@@ -44,6 +45,7 @@ export class ClaudeLanguageModel {
       processes = sharedProcesses,
       approve,
       idleTimeoutMs = DEFAULT_IDLE_MS,
+      secondOpinionSkill,
     } = this.config
     const autoApprove = this.config.autoApprove ?? true
     const primary = options.toolChoice?.type !== "none" && (options.tools ?? []).length > 0
@@ -89,7 +91,9 @@ export class ClaudeLanguageModel {
       if (!primary) args.push("--no-session-persistence")
       if (resume) args.push("--resume", resume)
       const system = primary && !resume ? agentSystemPrompt(options.prompt) : ""
-      if (system) args.push("--append-system-prompt", system)
+      const hint = primary && !resume ? secondOpinionHint(secondOpinionSkill, "claude", { env, system }) : ""
+      const combinedSystem = [system, hint].filter(Boolean).join("\n\n")
+      if (combinedSystem) args.push("--append-system-prompt", combinedSystem)
       if (typeof effort === "string") args.push("--effort", effort)
 
       proc = createClaudeProcess({

@@ -3,7 +3,8 @@
 // so nothing is held up waiting for a person.
 import { spawn } from "node:child_process"
 import { createInterface } from "node:readline"
-import { detectReset, keepAwake, lastUserText, oneShot, withHistory } from "./codex.js"
+import { detectReset, keepAwake, lastUserText, oneShot, systemText, withHistory } from "./codex.js"
+import { secondOpinionHint } from "./bootstrap.js"
 
 export const AGY_PROVIDER_ID = "agy-cli"
 const SESSION_HEADER = "x-opencode-session-id"
@@ -30,14 +31,16 @@ export class AgyLanguageModel {
   }
 
   async doStream(options) {
-    const { agyPath = defaultAgyPath(), cwd = process.cwd(), env = process.env, sessions = sharedSessions } = this.config
+    const { agyPath = defaultAgyPath(), cwd = process.cwd(), env = process.env, sessions = sharedSessions, secondOpinionSkill } = this.config
     const autoApprove = this.config.autoApprove ?? true
     const primary = options.toolChoice?.type !== "none" && (options.tools ?? []).length > 0
     const session = options.headers?.[SESSION_HEADER]
     if (primary && detectReset(sessions, session, options.prompt)) sessions.delete(session)
     const resume = primary && session ? sessions.get(session) : undefined
     const effort = options.providerOptions?.[AGY_PROVIDER_ID]?.effort
-    const text = resume ? lastUserText(options.prompt) : primary ? withHistory(options.prompt) : oneShot(options.prompt)
+    const hint = primary && !resume ? secondOpinionHint(secondOpinionSkill, "agy", { env, system: systemText(options.prompt) }) : ""
+    const rawText = resume ? lastUserText(options.prompt) : primary ? withHistory(options.prompt) : oneShot(options.prompt)
+    const text = hint ? `${hint}\n\n${rawText}` : rawText
 
     const args = ["--output-format", "stream-json", "--input-format", "stream-json", "--model", this.modelId]
     if (primary && autoApprove) args.push("--dangerously-skip-permissions")

@@ -114,7 +114,11 @@ export function runPeerReview(peer, prompt, { opencodePath = "opencode", cwd = p
   return new Promise((resolve) => {
     const started = Date.now()
     const args = ["run", "--archived", "--agent", peer.agent, "-m", peer.model, prompt]
-    const child = spawn(opencodePath, args, { cwd, env, stdio: ["ignore", "pipe", "pipe"] })
+    const child = spawn(opencodePath, args, {
+      cwd,
+      env: { ...env, OPENCODE_SECOND_OPINION_CHILD: "1" },
+      stdio: ["ignore", "pipe", "pipe"],
+    })
     let stdout = ""
     let stderr = ""
     let timedOut = false

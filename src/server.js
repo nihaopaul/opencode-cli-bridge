@@ -7,6 +7,7 @@ import { promisify } from "node:util"
 import { CodexLanguageModel, PROVIDER_ID } from "./codex.js"
 import { ClaudeLanguageModel, CLAUDE_PROVIDER_ID } from "./claude.js"
 import { AgyLanguageModel, AGY_PROVIDER_ID, defaultAgyPath } from "./agy.js"
+import { bootstrapOpenCodeAssets } from "./bootstrap.js"
 
 const execFileAsync = promisify(execFile)
 const MODEL_MODULE = new URL("./codex.js", import.meta.url).href
@@ -94,6 +95,8 @@ function toClaudeModel({ id, name, context, efforts }) {
 export default {
   id: "opencode-cli-bridge",
   async setup(ctx) {
+    const { skillPath: secondOpinionSkill } = bootstrapOpenCodeAssets()
+
     await ctx.provider.transform((editor) => {
       editor.add({
         info: { id: PROVIDER_ID, name: "Codex CLI", activation: "enabled", package: `aisdk:${MODEL_MODULE}` },
@@ -114,6 +117,7 @@ export default {
               cwd: ctx.location.directory,
               codexPath: evt.options?.codexPath,
               autoApprove,
+              secondOpinionSkill,
               // Shows opencode's permission prompt; rejects when the person (or a deny rule) says no.
               approve: (request) => ctx.permission.assert(request),
             }),
@@ -141,6 +145,7 @@ export default {
               cwd: ctx.location.directory,
               claudePath: evt.options?.claudePath,
               autoApprove: claudeAuto,
+              secondOpinionSkill,
               approve: (request) => ctx.permission.assert(request),
             }),
         }
@@ -168,6 +173,7 @@ export default {
               cwd: ctx.location.directory,
               agyPath: evt.options?.agyPath,
               autoApprove: agyAuto,
+              secondOpinionSkill,
             }),
         }
       },

@@ -3,6 +3,7 @@
 // request is passed to opencode so a person can answer it.
 import { spawn } from "node:child_process"
 import { createInterface } from "node:readline"
+import { secondOpinionHint } from "./bootstrap.js"
 
 export const PROVIDER_ID = "codex-cli"
 const SESSION_HEADER = "x-opencode-session-id"
@@ -26,14 +27,16 @@ export class CodexLanguageModel {
   }
 
   async doStream(options) {
-    const { codexPath = "codex", cwd = process.cwd(), env = process.env, threads = sharedThreads, approve, autoApprove = false } = this.config
+    const { codexPath = "codex", cwd = process.cwd(), env = process.env, threads = sharedThreads, approve, autoApprove = false, secondOpinionSkill } = this.config
     // opencode offers tools on chat turns; titles and summaries come without them.
     const primary = options.toolChoice?.type !== "none" && (options.tools ?? []).length > 0
     const session = options.headers?.[SESSION_HEADER]
     if (primary && detectReset(threads, session, options.prompt)) threads.delete(session)
     const thread = primary && session ? threads.get(session) : undefined
     const effort = options.providerOptions?.[PROVIDER_ID]?.effort
-    const text = thread ? lastUserText(options.prompt) : primary ? withHistory(options.prompt) : oneShot(options.prompt)
+    const hint = primary && !thread ? secondOpinionHint(secondOpinionSkill, "codex", { env, system: systemText(options.prompt) }) : ""
+    const rawText = thread ? lastUserText(options.prompt) : primary ? withHistory(options.prompt) : oneShot(options.prompt)
+    const text = hint ? `${hint}\n\n${rawText}` : rawText
     const settings = {
       model: this.modelId,
       cwd,

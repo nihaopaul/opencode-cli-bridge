@@ -88,6 +88,7 @@ printf "claude-opus-5-5-high\\tClaude Opus 5.5 (High)\\n"
 }
 
 process.env.AGY_PATH = fakeAgyBin()
+process.env.OPENCODE_CLI_BRIDGE_BOOTSTRAP = "0"
 
 test("Claude models come from claude's own cache: entitled models plus extras, after the aliases", async () => {
   process.env.CODEX_HOME = modelsCache()

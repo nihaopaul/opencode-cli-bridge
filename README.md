@@ -64,6 +64,7 @@ All environment variables are optional:
 | `OPENCODE_AGY_AUTO_APPROVE` | `1` | Set to `0` to omit `--dangerously-skip-permissions` on `agy` |
 | `OPENCODE_CLAUDE_IDLE_MS` | `1800000` (30m) | Idle timeout before closing an inactive persistent `claude` process (resumes via `--resume` next turn) |
 | `OPENCODE_KEEP_AWAKE` | `1` | Set to `0` to disable macOS `caffeinate -i -w` during active turns |
+| `OPENCODE_CLI_BRIDGE_BOOTSTRAP` | `1` | Set to `0` to disable auto-creating missing `~/.config/opencode/agents/*.md` and `~/.config/opencode/skills/second-opinion/SKILL.md` on startup |
 | `CODEX_HOME` | `~/.codex` | Override Codex config/cache directory |
 | `CLAUDE_CONFIG_DIR` | `~` | Override directory containing `.claude.json` |
 | `AGY_PATH` | `agy` | Override path to the `agy` binary |
@@ -72,13 +73,13 @@ All environment variables are optional:
 
 ## Joint Second Opinion
 
-The package ships `opencode-second-opinion` (`bin/second-opinion.js`) and agent templates in `agents/` (`validate.md`, `codex-validator.md`, `claude-validator.md`, `agy-validator.md`):
+On startup, the plugin automatically creates (only if missing—existing files are never overwritten):
+- `~/.config/opencode/skills/second-opinion/SKILL.md` — OpenCode-only skill (never touches `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, or `~/.gemini/GEMINI.md`)
+- `~/.config/opencode/agents/{validate,codex-validator,claude-validator,agy-validator}.md`
+
+All three bridged providers receive a lightweight OpenCode-only pointer to the skill on the first turn of a session (suppressed inside validator runs so reviews never recurse). You can also run the CLI directly:
 
 ```sh
-# Copy agent definitions into OpenCode
-cp agents/*.md ~/.config/opencode/agents/
-
-# Run directly from the CLI (excludes the author's provider, skips unregistered peers, isolates failures)
 opencode-second-opinion --author codex "Review my uncommitted changes for bugs and edge cases"
 ```
 
