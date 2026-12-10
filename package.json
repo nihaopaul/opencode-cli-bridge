@@ -1,12 +1,16 @@
 {
   "name": "opencode-cli-bridge",
-  "version": "0.1.4",
+  "version": "0.2.0",
   "description": "OpenCode plugin that bridges local Codex, Claude Code, and Antigravity CLIs as model providers",
   "type": "module",
   "main": "./src/server.js",
+  "bin": {
+    "opencode-second-opinion": "./bin/second-opinion.js"
+  },
   "exports": {
     ".": "./src/server.js",
-    "./server": "./src/server.js"
+    "./server": "./src/server.js",
+    "./second-opinion": "./src/second-opinion.js"
   },
   "license": "MIT",
   "repository": {
@@ -19,6 +23,8 @@
   },
   "files": [
     "src/",
+    "bin/",
+    "agents/",
     "README.md",
     "LICENSE"
   ],

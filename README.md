@@ -19,6 +19,7 @@ An [OpenCode](https://opencode.ai) plugin that exposes your local AI coding CLIs
 - **Accurate context-window reporting:** reports last-iteration token usage rather than cumulative multi-tool turn sums so OpenCode doesn't compact prematurely.
 - **macOS per-turn keep-awake:** spawns `caffeinate -i -w <pid>` during active turns so macOS idle sleep doesn't drop running agents/subagents (the display still dims/locks normally, and the lock releases as soon as the turn finishes).
 - **Zero credentials stored:** each CLI uses its own local login.
+- **Joint second opinion (`opencode-second-opinion`):** queries all *other* registered CLI providers in parallel (e.g. Codex-authored work is reviewed by Claude + Antigravity; Antigravity-authored work by Codex + Claude), automatically skipping unregistered providers and isolating failures so one provider failing never blocks the others.
 
 ## Prerequisites
 - OpenCode v2+
@@ -68,6 +69,20 @@ All environment variables are optional:
 | `AGY_PATH` | `agy` | Override path to the `agy` binary |
 
 > **Security note:** Auto-approve is enabled by default so unattended and multi-agent workflows don't stall on prompts. Set the `OPENCODE_*_AUTO_APPROVE=0` variables above if you want interactive approval prompts.
+
+## Joint Second Opinion
+
+The package ships `opencode-second-opinion` (`bin/second-opinion.js`) and agent templates in `agents/` (`validate.md`, `codex-validator.md`, `claude-validator.md`, `agy-validator.md`):
+
+```sh
+# Copy agent definitions into OpenCode
+cp agents/*.md ~/.config/opencode/agents/
+
+# Run directly from the CLI (excludes the author's provider, skips unregistered peers, isolates failures)
+opencode-second-opinion --author codex "Review my uncommitted changes for bugs and edge cases"
+```
+
+Optional model overrides: `OPENCODE_SECOND_OPINION_CODEX_MODEL`, `OPENCODE_SECOND_OPINION_CLAUDE_MODEL`, `OPENCODE_SECOND_OPINION_AGY_MODEL`.
 
 ## Development & Tests
 
