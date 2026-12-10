@@ -77,7 +77,18 @@ On startup, the plugin automatically creates (only if missing—existing files a
 - `~/.config/opencode/skills/second-opinion/SKILL.md` — OpenCode-only skill (never touches `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, or `~/.gemini/GEMINI.md`)
 - `~/.config/opencode/agents/{validate,codex-validator,claude-validator,agy-validator}.md`
 
-All three bridged providers receive a lightweight OpenCode-only pointer to the skill on the first turn of a session (suppressed inside validator runs so reviews never recurse). You can also run the CLI directly:
+All three bridged providers receive a lightweight OpenCode-only pointer to the skill on the first turn of a session (suppressed inside validator runs via `OPENCODE_SECOND_OPINION_CHILD=1` so reviews never recurse).
+
+### How peer selection & reconciliation work
+
+1. **Author exclusion & dynamic discovery:** `opencode-second-opinion --author <codex|claude|agy>` inspects `opencode models` to see which of the *other* two providers are currently registered (e.g. Codex-authored work → Claude + Antigravity; Antigravity-authored work → Codex + Claude). Unregistered or logged-out providers are cleanly skipped.
+2. **Blind, failure-isolated parallel reviews:** Selected peers run in parallel in isolated `--archived` sessions via `Promise.allSettled` with per-peer timeouts (`--timeout`). Neither peer sees the other's output, and a crash, auth error, or timeout in one peer never blocks the other.
+3. **Coordinator-mediated reconciliation:** Raw peer reports are returned to the calling agent (`validate` or your active `build`/`plan` session), which reconciles differences by:
+   - Promoting issues **both peers independently flagged** to high-confidence **Confirmed Issues**.
+   - Directly inspecting the cited `file:line` or running tests to verify **single-model findings and disagreements**, separating real catches from **Dismissed False Positives**.
+   - Surfacing subjective design trade-offs with both perspectives for you to decide.
+
+You can also run the CLI directly:
 
 ```sh
 opencode-second-opinion --author codex "Review my uncommitted changes for bugs and edge cases"
