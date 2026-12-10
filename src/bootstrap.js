@@ -16,10 +16,9 @@ export function defaultRunnerCommand() {
 }
 
 // Inline single-command form used in SKILL.md / validate.md placeholders.
+// Uses OpenCode's embedded Bun runtime via `env BUN_BE_BUN=1 opencode` (works in bash, zsh, and fish with no Node install).
 function runnerInvocation() {
-  return existsSync(path.join(PACKAGE_ROOT, "devbox.json"))
-    ? `devbox run -c "${PACKAGE_ROOT}" -- node "${RUNNER_BIN}"`
-    : `node "${RUNNER_BIN}"`
+  return `env BUN_BE_BUN=1 opencode "${RUNNER_BIN}"`
 }
 
 function writeIfMissing(targetPath, content) {

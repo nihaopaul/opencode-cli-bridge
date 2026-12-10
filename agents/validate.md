@@ -40,7 +40,7 @@ Rules:
    if command -v opencode-second-opinion >/dev/null 2>&1; then
      opencode-second-opinion --cwd "$PWD" --author "<codex|claude|agy>" --prompt-file "$PROMPT_FILE"
    else
-     devbox run -c "$HOME/Development/opencode-codex-cli" -- node "$HOME/Development/opencode-codex-cli/bin/second-opinion.js" --cwd "$PWD" --author "<codex|claude|agy>" --prompt-file "$PROMPT_FILE"
+     {{RUNNER_CMD}} --cwd "$PWD" --author "<codex|claude|agy>" --prompt-file "$PROMPT_FILE"
    fi
    rm -f "$PROMPT_FILE"
    ```

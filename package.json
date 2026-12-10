@@ -1,6 +1,6 @@
 {
   "name": "opencode-cli-bridge",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "OpenCode plugin that bridges local Codex, Claude Code, and Antigravity CLIs as model providers",
   "type": "module",
   "main": "./src/server.js",
